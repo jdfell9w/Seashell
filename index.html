@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Vibrant Abalone Trochus / Angaria Shell — Babylon WebXR</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<style>
+  html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#02020a; }
+  #renderCanvas { width:100%; height:100%; touch-action:none; display:block; }
+  #hud {
+    position:fixed; left:14px; top:12px; z-index:10;
+    color:#f2fbff; font-family:system-ui, -apple-system, Segoe UI, sans-serif;
+    font-size:14px; line-height:1.35; background:rgba(0,0,0,.54);
+    border:1px solid rgba(120,240,255,.28); border-radius:14px;
+    padding:11px 13px; max-width:455px; box-shadow:0 0 34px rgba(50,180,255,.18);
+  }
+  b { color:#8ffff7; }
+</style>
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
+<script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
+</head>
+<body>
+<div id="hud">
+  <b>Vibrant Abalone Trochus / Angaria Shell</b><br>
+  Place <b>trochus_angaria_delphinus.glb</b> beside this index.html.<br>
+  Babylon material override: abalone nacre, clearcoat, iridescence, cyan/violet/gold lighting.
+</div>
+<canvas id="renderCanvas"></canvas>
+
+<script>
+(async function () {
+  const canvas = document.getElementById("renderCanvas");
+  const engine = new BABYLON.Engine(canvas, true, {
+    preserveDrawingBuffer:true,
+    stencil:true,
+    antialias:true
+  });
+
+  const scene = new BABYLON.Scene(engine);
+  scene.clearColor = new BABYLON.Color4(0.002, 0.003, 0.012, 1.0);
+  scene.fogMode = BABYLON.Scene.FOGMODE_EXP2;
+  scene.fogDensity = 0.011;
+  scene.fogColor = new BABYLON.Color3(0.006, 0.010, 0.030);
+
+  const camera = new BABYLON.UniversalCamera("camera", new BABYLON.Vector3(0, 1.55, -8.8), scene);
+  camera.setTarget(new BABYLON.Vector3(0, 1.10, 0));
+  camera.attachControl(canvas, true);
+  camera.speed = 0.20;
+  camera.angularSensibility = 3400;
+
+  const hemi = new BABYLON.HemisphericLight("soft abalone ambient", new BABYLON.Vector3(0, 1, 0), scene);
+  hemi.intensity = 0.34;
+  hemi.diffuse = new BABYLON.Color3(0.48, 0.78, 1.0);
+  hemi.groundColor = new BABYLON.Color3(0.08, 0.02, 0.06);
+
+  const cyan = new BABYLON.PointLight("cyan nacre key", new BABYLON.Vector3(-4.3, 5.4, -4.6), scene);
+  cyan.intensity = 920;
+  cyan.diffuse = new BABYLON.Color3(0.16, 0.92, 1.0);
+
+  const magenta = new BABYLON.PointLight("magenta abalone rim", new BABYLON.Vector3(3.3, 3.1, 4.4), scene);
+  magenta.intensity = 560;
+  magenta.diffuse = new BABYLON.Color3(0.95, 0.20, 1.0);
+
+  const green = new BABYLON.PointLight("emerald nacre glint", new BABYLON.Vector3(-3.2, 1.4, 3.0), scene);
+  green.intensity = 360;
+  green.diffuse = new BABYLON.Color3(0.05, 1.0, 0.52);
+
+  const gold = new BABYLON.PointLight("warm gold aperture light", new BABYLON.Vector3(4.0, 1.8, -2.6), scene);
+  gold.intensity = 330;
+  gold.diffuse = new BABYLON.Color3(1.0, 0.48, 0.12);
+
+  const floor = BABYLON.MeshBuilder.CreateGround("black reflective floor", { width:42, height:42 }, scene);
+  floor.position.y = -1.35;
+  const floorMat = new BABYLON.PBRMaterial("wet black pearl floor", scene);
+  floorMat.baseColor = new BABYLON.Color3(0.003, 0.004, 0.010);
+  floorMat.metallic = 0.42;
+  floorMat.roughness = 0.18;
+  floor.material = floorMat;
+
+  // Star field
+  const starBase = BABYLON.MeshBuilder.CreateSphere("star base", { diameter:0.026, segments:6 }, scene);
+  const starMat = new BABYLON.StandardMaterial("star material", scene);
+  starMat.emissiveColor = new BABYLON.Color3(0.55, 0.75, 1.0);
+  starBase.material = starMat;
+  starBase.isVisible = false;
+  for (let i = 0; i < 320; i++) {
+    const s = starBase.createInstance("star" + i);
+    const r = 13 + Math.random() * 32;
+    const theta = Math.random() * Math.PI * 2;
+    const y = -1.2 + Math.random() * 17;
+    s.position.set(Math.cos(theta) * r, y, Math.sin(theta) * r);
+  }
+
+  const root = new BABYLON.TransformNode("trochusRoot", scene);
+
+  function makeAbaloneMaterial(name, kind) {
+    if (kind === "knob") {
+      const m = new BABYLON.PBRMaterial(name, scene);
+      m.baseColor = new BABYLON.Color3(0.95, 0.42, 0.18);
+      m.metallic = 0.55;
+      m.roughness = 0.10;
+      m.clearCoat.isEnabled = true;
+      m.clearCoat.intensity = 1.0;
+      m.clearCoat.roughness = 0.025;
+      m.iridescence.isEnabled = true;
+      m.iridescence.intensity = 0.65;
+      m.iridescence.indexOfRefraction = 1.38;
+      m.iridescence.minimumThickness = 90;
+      m.iridescence.maximumThickness = 430;
+      return m;
+    }
+
+    if (kind === "lip") {
+      const m = new BABYLON.PBRMaterial(name, scene);
+      m.baseColor = new BABYLON.Color3(1.0, 0.86, 0.68);
+      m.metallic = 0.06;
+      m.roughness = 0.06;
+      m.clearCoat.isEnabled = true;
+      m.clearCoat.intensity = 1.0;
+      m.clearCoat.roughness = 0.018;
+      m.iridescence.isEnabled = true;
+      m.iridescence.intensity = 0.95;
+      m.iridescence.indexOfRefraction = 1.33;
+      m.iridescence.minimumThickness = 120;
+      m.iridescence.maximumThickness = 620;
+      m.emissiveColor = new BABYLON.Color3(0.04, 0.02, 0.01);
+      return m;
+    }
+
+    if (kind === "line") {
+      const m = new BABYLON.StandardMaterial(name, scene);
+      m.diffuseColor = new BABYLON.Color3(0.05, 0.95, 1.0);
+      m.emissiveColor = new BABYLON.Color3(0.00, 0.45, 0.65);
+      m.alpha = 0.72;
+      return m;
+    }
+
+    const m = new BABYLON.PBRMaterial(name, scene);
+    // Dark abalone base so iridescent highlights read vividly.
+    m.baseColor = new BABYLON.Color3(0.09, 0.16, 0.20);
+    m.metallic = 0.24;
+    m.roughness = 0.085;
+    m.clearCoat.isEnabled = true;
+    m.clearCoat.intensity = 1.0;
+    m.clearCoat.roughness = 0.020;
+    m.iridescence.isEnabled = true;
+    m.iridescence.intensity = 1.0;
+    m.iridescence.indexOfRefraction = 1.36;
+    m.iridescence.minimumThickness = 130;
+    m.iridescence.maximumThickness = 850;
+    m.emissiveColor = new BABYLON.Color3(0.005, 0.025, 0.040);
+    return m;
+  }
+
+  const mainAbalone = makeAbaloneMaterial("vibrant abalone nacre shell", "shell");
+  const knobMat = makeAbaloneMaterial("copper-gold shell knobs", "knob");
+  const lipMat = makeAbaloneMaterial("opal peach aperture lip", "lip");
+  const lineMat = makeAbaloneMaterial("cyan abalone growth lines", "line");
+
+  function applyMaterial(mesh) {
+    const lname = mesh.name.toLowerCase();
+    if (lname.includes("knob") || lname.includes("nodule")) {
+      mesh.material = knobMat;
+    } else if (lname.includes("lip") || lname.includes("bead") || lname.includes("opal")) {
+      mesh.material = lipMat;
+    } else if (lname.includes("line") || lname.includes("growth")) {
+      mesh.material = lineMat;
+    } else {
+      mesh.material = mainAbalone;
+    }
+  }
+
+  try {
+    const result = await BABYLON.SceneLoader.ImportMeshAsync("", "./", "trochus_angaria_delphinus.glb", scene);
+
+    result.meshes.forEach(mesh => {
+      if (mesh.name !== "__root__") mesh.parent = root;
+      if (mesh.getTotalVertices && mesh.getTotalVertices() > 0) applyMaterial(mesh);
+    });
+
+    root.position = new BABYLON.Vector3(0, 0.95, 0);
+    root.scaling = new BABYLON.Vector3(0.92, 0.92, 0.92);
+    root.rotation.y = Math.PI * 0.16;
+  } catch (e) {
+    console.error(e);
+    document.getElementById("hud").innerHTML =
+      "<b>Could not load GLB.</b><br>Place <b>trochus_angaria_delphinus.glb</b> beside index.html and serve the folder with a web server.";
+  }
+
+  const aura = BABYLON.MeshBuilder.CreateSphere("abalone aura", { diameter:8.8, segments:48 }, scene);
+  const auraMat = new BABYLON.StandardMaterial("transparent abalone aura", scene);
+  auraMat.emissiveColor = new BABYLON.Color3(0.05, 0.18, 0.34);
+  auraMat.alpha = 0.060;
+  auraMat.backFaceCulling = false;
+  aura.material = auraMat;
+  aura.position = new BABYLON.Vector3(0, 1.05, 0);
+
+  const moteBase = BABYLON.MeshBuilder.CreateSphere("mote base", { diameter:0.040, segments:8 }, scene);
+  const moteMat = new BABYLON.StandardMaterial("nacre mote glow", scene);
+  moteMat.emissiveColor = new BABYLON.Color3(0.00, 0.85, 1.0);
+  moteMat.alpha = 0.70;
+  moteBase.material = moteMat;
+  moteBase.isVisible = false;
+  const motes = [];
+  for (let i = 0; i < 36; i++) {
+    const m = moteBase.createInstance("mote" + i);
+    const r = 2.6 + Math.random() * 3.6;
+    const a = Math.random() * Math.PI * 2;
+    m.position.set(Math.cos(a)*r, -0.3 + Math.random()*3.7, Math.sin(a)*r);
+    m.metadata = { baseY:m.position.y, phase:Math.random()*Math.PI*2 };
+    motes.push(m);
+  }
+
+  let time = 0;
+  scene.registerBeforeRender(() => {
+    time += engine.getDeltaTime() * 0.001;
+    root.rotation.y += 0.0015;
+    aura.rotation.y -= 0.0007;
+    motes.forEach(m => {
+      m.position.y = m.metadata.baseY + 0.16 * Math.sin(time * 0.9 + m.metadata.phase);
+    });
+  });
+
+  try {
+    await scene.createDefaultXRExperienceAsync({ floorMeshes:[floor], optionalFeatures:true });
+  } catch (e) {
+    console.warn("WebXR unavailable:", e);
+  }
+
+  engine.runRenderLoop(() => scene.render());
+  window.addEventListener("resize", () => engine.resize());
+})();
+</script>
+</body>
+</html>
